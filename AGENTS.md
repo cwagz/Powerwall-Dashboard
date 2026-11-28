@@ -1,127 +1,45 @@
 # AGENTS.md
 
-Guidance for AI coding agents (and humans) working in Powerwall-Dashboard.
+Fork-only notes for agents in Chad's fork ([cwagz/Powerwall-Dashboard](https://github.com/cwagz/Powerwall-Dashboard)). This file stays on the fork.
 
-## What this repo is
+## Purpose
 
-A Docker Compose stack (InfluxDB 1.8, Telegraf, Grafana, pypowerwall-server in the `pypowerwall` service, weather411) for monitoring Tesla Powerwall and solar systems. The bash scripts in the repo root (`setup.sh`, `upgrade.sh`, `tz.sh`, `verify.sh`, `compose-dash.sh`, `watchdog.sh`, ...) are the product. `tools/` holds optional add-ons and `sandbox/` is experimental; neither ships as part of the stack.
+Work here is meant to land upstream in [jasonacox/Powerwall-Dashboard](https://github.com/jasonacox/Powerwall-Dashboard). Upstream style and contribution norms win. The repo has no CONTRIBUTING file. Follow these instead of copying them:
 
-## Design principles
+* [README](https://github.com/jasonacox/Powerwall-Dashboard/blob/main/README.md#support) (Support): how to contribute. Design or UX changes start as an issue.
+* Upstream [AGENTS.md](https://github.com/jasonacox/Powerwall-Dashboard/blob/main/AGENTS.md): design, compatibility, scripts, the release process, and secrets.
+* [Pull request template](https://github.com/jasonacox/Powerwall-Dashboard/blob/main/.github/PULL_REQUEST_TEMPLATE.md).
 
-* **Keep it simple.** Complex changes are hard to maintain and can break the install base. Prefer the smallest change that solves the problem, and remove code rather than add layers.
-* **Stay backward compatible.** Community members run many different versions and setups. Upgrades must work from older versions, and existing configs must keep working. No breaking changes without a serious discussion with the maintainers first (open an issue).
-* **Preserve local configuration.** Upgrades overwrite tracked files. Never ask users to edit tracked core files. Put user-specific or mutable settings in untracked local files created from a `.sample` file (`pypowerwall.env`, `compose.env`, `grafana.env`, `influxdb.env`, `telegraf.local`, `powerwall.extend.yml`, `weather/weather411.conf`), and make new options optional with safe defaults. The timezone substitution done by `tz.sh` in tracked files is a legacy exception; don't add more like it.
-* **Keep the UX consistent.** For dashboards, match the existing fonts, colors, fill modes, labels and infographic style; for the CLI (`setup.sh`, `upgrade.sh`, `verify.sh`, ...), match the existing prompts, wording and output layout. The goal is simple, intuitive, clean and consistent. Design changes need maintainer review, so discuss them in an issue before opening a PR.
-* **Document clearly and concisely.** The community ranges from novices to expert enthusiasts. Write for the novice without burying the expert: plain steps, copy-pasteable commands, and no unexplained jargon.
+Match that style. Examples: single-file shell tools, Bash 3.2-clean scripts, host `python3`, a `## Unreleased` note in `RELEASE.md` with no `VERSION` bump, and optional tools kept out of `setup.sh`, `upgrade.sh`, and `verify.sh`.
 
-## Tagging a release is releasing
+## This file and upstream branches
 
-Users install by cloning this repo. `upgrade.sh` fetches the release tags, runs the newest `vX.Y.Z` tag's copy of itself, and moves the install to that tag (`git stash` + `git rebase vX.Y.Z`). So **merging to `main` doesn't reach users; tagging a release does**. Do not push directly to `main`; use a branch and a PR.
+Start an upstream pull request from the latest `jasonacox/Powerwall-Dashboard` `main`. Add an `upstream` remote; this fork's `origin` may be stale. That branch must never include `AGENTS.md`.
 
-Any PR that changes code, dashboards, configs or behavior should also:
+## Principles
 
-1. Add its notes under `## Unreleased` at the top of `RELEASE.md` (format below; add the heading if it isn't there). Don't bump `VERSION`.
-2. If an image changes, update the pinned tag in `powerwall.yml`. State the scope in the notes; `tools/k3s` pins its own versions.
+Simplicity, Security, Safety, Reliability, Accuracy, and Efficiency (tokens and code).
 
-Docs-only changes (README, AGENTS.md, notes for already-merged work) don't need release notes.
+Tie-break: Safety and Security, then Accuracy and Reliability, then Simplicity and Efficiency. If a request conflicts with a principle, put a "Rule concern" at the top of the PR naming the rule, the principle, and the better option, and do only the unquestioned parts.
 
-**Release PR:** when the maintainers decide to release, one PR:
+## Lean by default
 
-1. Bumps `VERSION` and the `VERSION="x.y.z"` line in `upgrade.sh` (they must match; CI checks it).
-2. Renames `## Unreleased` to `## vX.Y.Z - Short title` and finishes the notes (existing installs, contributors).
+Use the simplest change that fixes the root cause. Subtract before adding. If two fixes fail, question the premise. Use standard tools first. Comment only to record a non-obvious why.
 
-After it merges, a maintainer tags the merge commit on `main` as `vX.Y.Z` and pushes the tag. Users get the release on their next `./upgrade.sh`. Don't move a published tag; release a new patch instead.
+## Verify what ships
 
-**Keep `main`'s `upgrade.sh` able to find the latest tag.** Installs older than v5.4.0 download `upgrade.sh` from `main` and run it, so it must stay at that path and keep handing off to the newest release.
+Check every CLI flag, API path, and config key against the docs or source for the version this repo pins (for example the Grafana image in `powerwall.yml`) and cite that source in the PR. Do not assume ports, http or https, or paths. List assumptions under Risks.
 
-**Choosing the bump:**
+## Tests
 
-* **Patch** (`5.3.0` to `5.3.1`): bug fixes, image/proxy upgrades, small improvements.
-* **Minor** (`5.2.x` to `5.3.0`): notable new features, scripts or dashboard panels.
-* **Major**: avoid. `upgrade.sh` treats upgrades from below `5.0.0` as a major upgrade and shows extra warnings. Only the maintainers decide on a major bump.
+Test real logic only, with synthetic data or real sample output in a temp folder. Do not test documentation wording. Do not put test files in `tools/`. CI checks live under `.github/`.
 
-**`RELEASE.md` entry format** (newest first, see existing entries; PRs use `## Unreleased` until the release PR names the version):
+## Pull requests
 
-```markdown
-## v5.3.1 - Short title
+One small PR at a time (about 300 lines, or explain why it is larger). Chad reviews and merges. Never push to `main` or merge. Rebase before opening. Stop once the PR is open: do not watch CI or push fixes. Chad reviews CI first. Use a fresh agent per job. Reuse an agent only to fix its own open PR.
 
-### New Features
-* **Name of the change** - what it does and why it helps users. ([PR #123](https://github.com/jasonacox/Powerwall-Dashboard/pull/123) by **@author**, closes [#122](https://github.com/jasonacox/Powerwall-Dashboard/issues/122))
+PR description: plain-English summary, Risks, branch name, check-then-apply commands, and expected results.
 
-### Updates
-### Bug Fixes
+## Privacy and secrets
 
-**Existing installs:** what users need to do (for example, run `./upgrade.sh`, then re-import `dashboards/dashboard.json`).
-
-### Contributors
-Thanks to ...
-```
-
-Use only the sections that apply. Always say what existing installs must do, and credit the author and the reporter. Tags and GitHub releases are created by the maintainers.
-
-## Scripts must run on every platform
-
-Users run these scripts on Linux, macOS, Windows WSL, Synology (BusyBox), Raspberry Pi and rootless Docker. Write for the lowest common denominator:
-
-* **Bash 3.2 is the floor** (macOS). No associative arrays, `mapfile`/`readarray`, `${var,,}`/`${var^^}`, or `&>>`.
-* **`sed -i` differs between GNU and BSD.** Always use `sed -i.bak ...` (attached suffix, as the existing scripts do), and avoid GNU-only escapes like `\n`, `\t` and `\+` in replacements and patterns. Don't leave `.bak` files tracked.
-* **Avoid GNU-only flags and tools:** `grep -P`, `readlink -f`, `date -d`, `stat -c`, `xargs -r`, `sort -V`, `find -printf`, `echo -e` (use `printf`). Prefer POSIX options and test that a command exists with `command -v` before relying on it.
-* Support both `docker compose` (v2) and `docker-compose` (v1); see `compose-dash.sh` for the detection pattern.
-* Don't assume `sudo`, `systemd`/`timedatectl`, `/usr/share/zoneinfo`, or a TTY. `setup.sh` already falls back when these are missing.
-* Shell files use LF endings (`.gitattributes`); keep them that way.
-* Be conservative with user data: never overwrite `*.env`, `telegraf.local` or `.auth/`, and back up before rewriting a user's file.
-
-## Testing
-
-There is no automated test suite, so verify changes yourself and say how in the PR.
-
-* Run the CI checks (`.github/workflows/validate.yml`) locally:
-
-  ```bash
-  for f in $(git ls-files '*.sh' '*.sh.sample'); do bash -n "$f"; done
-  shellcheck --shell=bash --severity=error --exclude=SC2068,SC2145 $(git ls-files '*.sh' '*.sh.sample')
-  git diff --check origin/main...HEAD
-  ```
-
-  CI also validates every tracked `*.json` and `*.yml` file.
-* Check syntax on the oldest Bash: `docker run --rm -v "$PWD":/w -w /w bash:3.2 bash -n setup.sh`.
-* For prompts and validation loops, drive the code with scripted input (`printf 'a\nb\n' | bash script.sh`) and try bad input as well as good.
-* For changes to `upgrade.sh` or tracked config, test an upgrade from an older release tag, not only from the latest.
-* Never test against a real user's Powerwall credentials or commit test output that contains them.
-
-## Timezone handling
-
-The timezone is substituted by `tz.sh` into `telegraf.conf`, `influxdb/influxdb.sql`, `pypowerwall.env` and `dashboards/*.json` (default `America/Los_Angeles`, current value in `tz`). InfluxDB `tz('...')` only accepts IANA names. If you add a place that uses the timezone, make `tz.sh` update it too.
-
-## Dashboards and configs
-
-* Dashboards in `dashboards/` are exported Grafana JSON. Keep them valid, and apply changes consistently to the variants (`dashboard.json`, `-no-animation`, `-no-sunmoon`, `-simple`, `-alt`, `-min-mean-max`, `-solar-only`) when the change is relevant to them.
-* Tracked files like `influxdb.sql` and `telegraf.conf` get rewritten on users' machines by `tz.sh`. Keep the default timezone string in the repo so `tz.sh` can find and replace it.
-* New dashboard panels must follow the existing look (fonts, colors, fill, labels) and work for the supported system types, or be left out of the variants where they don't apply.
-* Don't commit secrets or local files: `*.env` (only `*.env.sample`), `telegraf.local`, `.auth/`, `.pypowerwall_data/`.
-
-## Secrets and privacy
-
-Never print, log or commit passwords, tokens, RSA keys or emails. Users paste script output into public issues, so diagnostics must mask these values. Do show the gateway address (`PW_HOST`, `PW_WIFI_HOST`) in setup and diagnostics: users need it to confirm they are setting up and checking the right gateway. Never commit a real one.
-
-## Upstream projects
-
-The `pypowerwall` service runs [pypowerwall-server](https://github.com/jasonacox/pypowerwall-server), the successor to the pypowerwall proxy in [jasonacox/pypowerwall](https://github.com/jasonacox/pypowerwall), and weather411 is a separate image. Fix their behavior there.
-
-**Work with both pypowerwall images.** Users can switch the `pypowerwall` service back to the legacy proxy (README, "Switching back to the legacy pyPowerwall proxy"). Until the proxy is retired, every change must keep working with either image: write only the single-gateway `PW_*` settings both read, and rely only on API fields both serve, or fall back when a server-only field is missing, as `verify.sh` does with `/health`. This repo only pins their image tags (never `latest`) and adapts dashboards and scripts to them. Ignore `sandbox/` and `tools/` for stack changes unless the task is specifically about them.
-
-## Working as an agent
-
-* Work on a branch and open a PR; never push to `main`, and don't create tags or releases.
-* Put release notes under `## Unreleased`. Don't bump `VERSION` or give the notes a version unless a maintainer asks for a release PR.
-* Don't post comments or reviews as a maintainer unless asked.
-* Ask before anything that could break existing installs, change dashboard or CLI design, or alter what `upgrade.sh` does. Suggest an issue first.
-* If a request conflicts with these principles, say so rather than working around them.
-
-## Documentation
-
-* `README.md` is linked to from other docs by section anchors (`#docker-errors`, `#windows-11-instructions`, `#grafana-setup`, `#option-1---quick-start`, `#setup`, `#powerwall-3`). Check for inbound links (`grep -rn "README.md#"`) before renaming a heading.
-* Organize `README.md` by task: setup and install steps stay separate from troubleshooting, so add content under the heading where a reader would look for it.
-* Use plain language and copy-pasteable commands; explain jargon the first time. Keep it short enough for a novice and complete enough for an expert.
-* Follow `.editorconfig` (LF, 4-space indent, no final newline in JSON).
-* Keep changes surgical and describe the "why" in commit messages and PRs.
+Never commit passwords, tokens, keys, or local files (`tools/tesla-history/tesla-history.auth`, `tools/pvoutput/pvoutput.env`, or any real env file such as `tools/dashboard-import/dashboard-import.env`, `grafana.env`, and `pypowerwall.env`). No real site data, IPs, hostnames, or serials in code, docs, or screenshots. Never put a secret on a command line or print one.
